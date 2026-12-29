@@ -1,0 +1,18 @@
+{
+	"node": "n8n-nodes-template-boards-for-miro.miroTemplateBoard",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Development"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/Mo-Mo96/n8n-nodes-template-boards-for-miro?tab=readme-ov-file#connecting-to-miro"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/Mo-Mo96/n8n-nodes-template-boards-for-miro?tab=readme-ov-file"
+			}
+		]
+	}
+}

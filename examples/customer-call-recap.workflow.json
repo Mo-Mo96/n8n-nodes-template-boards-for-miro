@@ -1,0 +1,169 @@
+{
+  "name": "Customer Call Recap → Miro Board (Demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Customer Call Recap",
+        "formDescription": "Fill in your call notes. A fresh Miro board is built for you automatically.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Customer",
+              "fieldType": "text",
+              "placeholder": "e.g. Acme Robotics",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Call Summary",
+              "fieldType": "textarea",
+              "placeholder": "What was discussed? (2-3 short lines)",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Pain Points",
+              "fieldType": "textarea",
+              "placeholder": "What is the customer struggling with?",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Opportunities",
+              "fieldType": "textarea",
+              "placeholder": "Where can we help or expand?",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Next Steps",
+              "fieldType": "textarea",
+              "placeholder": "Who does what, and by when?",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1f0c2d4-0001-4a10-9a01-000000000001",
+      "name": "Call Recap Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [0, 0],
+      "webhookId": "5f3b1c7e-0001-4b22-8c01-000000000001"
+    },
+    {
+      "parameters": {
+        "authentication": "accessToken",
+        "sourceBoard": "PASTE_TEMPLATE_BOARD_LINK_HERE",
+        "teamId": "",
+        "boardName": "=Call with {{ $json.Customer }}",
+        "frameContent": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Call Summary": "={{ $json['Call Summary'] }}",
+            "Pain Points": "={{ $json['Pain Points'] }}",
+            "Opportunities": "={{ $json['Opportunities'] }}",
+            "Next Steps": "={{ $json['Next Steps'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Call Summary",
+              "displayName": "Call Summary",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "string"
+            },
+            {
+              "id": "Pain Points",
+              "displayName": "Pain Points",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "string"
+            },
+            {
+              "id": "Opportunities",
+              "displayName": "Opportunities",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "string"
+            },
+            {
+              "id": "Next Steps",
+              "displayName": "Next Steps",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "customizeSharing": false
+      },
+      "id": "a1f0c2d4-0002-4a10-9a01-000000000002",
+      "name": "Template Board for Miro",
+      "type": "n8n-nodes-template-boards-for-miro.miroTemplateBoard",
+      "typeVersion": 1,
+      "position": [320, 0]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "redirect",
+        "redirectUrl": "={{ $json.boardUrl }}"
+      },
+      "id": "a1f0c2d4-0003-4a10-9a01-000000000003",
+      "name": "Open New Board",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [640, 0],
+      "webhookId": "5f3b1c7e-0003-4b22-8c01-000000000003"
+    },
+    {
+      "parameters": {
+        "content": "## Setup (3 steps)\n1. **Template Board for Miro** node: create a *Miro API* credential (access token with `boards:read` + `boards:write`).\n2. Paste your **template board link** into *Source Board*, then click ↻ on *Frame Content* so the 4 frames load.\n3. Click **Execute workflow**, fill the form, and you land on the new board.\n\nThe template's frame titles must exactly match: Call Summary, Pain Points, Opportunities, Next Steps.",
+        "height": 260,
+        "width": 480
+      },
+      "id": "a1f0c2d4-0004-4a10-9a01-000000000004",
+      "name": "Setup Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, -320]
+    }
+  ],
+  "connections": {
+    "Call Recap Form": {
+      "main": [
+        [
+          {
+            "node": "Template Board for Miro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Template Board for Miro": {
+      "main": [
+        [
+          {
+            "node": "Open New Board",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
