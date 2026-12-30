@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 - 2026-12-29
+## 0.1.0 - 2026-12-30
 
 ### Added
 - **Text Size** setting: *Fit to Frame* (default) picks the largest readable font size that fits the text inside each frame, based on that frame's size and the text length. *Fixed Size* uses one **Font Size** in every frame.
