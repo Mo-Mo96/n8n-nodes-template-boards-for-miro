@@ -30,23 +30,31 @@ interface PopulatedFrame {
 }
 
 // Accepts a full board link (https://miro.com/app/board/uXjVAbC123=/) or a bare board ID.
-function extractBoardId(input: string): string {
+export function extractBoardId(input: string): string {
 	const trimmed = (input ?? '').trim();
 	const match = trimmed.match(/\/board\/([^/?#]+)/);
-	return decodeURIComponent(match ? match[1] : trimmed);
+	const raw = match ? match[1] : trimmed;
+	try {
+		return decodeURIComponent(raw);
+	} catch {
+		// Not valid percent-encoding (for example a stray "%"): use the text as typed.
+		return raw;
+	}
 }
 
 // Sends one authenticated request to the Miro API using the saved "Miro API" credential.
-async function miroRequest(
+export async function miroRequest(
 	this: MiroContext,
 	method: IHttpRequestMethods,
 	path: string,
 	qs: IDataObject = {},
 	body?: IDataObject,
 ): Promise<IDataObject> {
-		// Use whichever credential type the user picked in the node's Authentication setting.
-		const credentialType =
-		this.getNode().parameters.authentication === 'oAuth2' ? 'miroTemplateBoardOAuth2Api' : 'miroApi';
+	// Use whichever credential type the user picked in the node's Authentication setting.
+	const credentialType =
+		this.getNode().parameters.authentication === 'oAuth2'
+			? 'miroTemplateBoardOAuth2Api'
+			: 'miroApi';
 	return (await this.helpers.httpRequestWithAuthentication.call(this, credentialType, {
 		method,
 		url: `${MIRO_API}${path}`,
@@ -57,7 +65,7 @@ async function miroRequest(
 }
 
 // Returns every frame on a board, following Miro's page cursor until there are no more pages.
-async function getAllFrames(this: MiroContext, boardId: string): Promise<Frame[]> {
+export async function getAllFrames(this: MiroContext, boardId: string): Promise<Frame[]> {
 	const frames: Frame[] = [];
 	let cursor: string | undefined;
 	do {
@@ -85,7 +93,7 @@ async function getAllFrames(this: MiroContext, boardId: string): Promise<Frame[]
 }
 
 // Lists anything about the frame titles that would make title-based mapping ambiguous.
-function findTitleProblems(frames: Frame[]): string[] {
+export function findTitleProblems(frames: Frame[]): string[] {
 	const counts: Record<string, number> = {};
 	for (const frame of frames) counts[frame.title] = (counts[frame.title] ?? 0) + 1;
 
@@ -99,7 +107,7 @@ function findTitleProblems(frames: Frame[]): string[] {
 }
 
 // Groups frames by title, so we can tell "missing" (0) from "ambiguous" (2+).
-function framesByTitle(frames: Frame[]): Map<string, Frame[]> {
+export function framesByTitle(frames: Frame[]): Map<string, Frame[]> {
 	const lookup = new Map<string, Frame[]>();
 	for (const frame of frames) {
 		lookup.set(frame.title, [...(lookup.get(frame.title) ?? []), frame]);
@@ -111,7 +119,7 @@ function framesByTitle(frames: Frame[]): Map<string, Frame[]> {
 // height, at which the text still fits inside the frame's text box (80% of its width and height).
 // Line count is estimated (average character width ~0.55 x the font size, line height ~1.3 x the
 // font size), so it is a good fit rather than an exact one.
-function fitFontSize(content: string, frame: Frame): number {
+export function fitFontSize(content: string, frame: Frame): number {
 	const MIN_SIZE = 12;
 	const maxSize = Math.max(MIN_SIZE, Math.round(frame.height * 0.08));
 	const boxWidth = frame.width * 0.8;
@@ -127,22 +135,31 @@ function fitFontSize(content: string, frame: Frame): number {
 
 	for (let size = maxSize; size > MIN_SIZE; size--) {
 		const charsPerLine = Math.max(1, Math.floor(boxWidth / (size * 0.55)));
-		const lines = paragraphs.reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / charsPerLine)), 0);
+		const lines = paragraphs.reduce(
+			(sum, line) => sum + Math.max(1, Math.ceil(line.length / charsPerLine)),
+			0,
+		);
 		if (lines * size * 1.3 <= boxHeight) return size;
 	}
 	return MIN_SIZE;
 }
 
 // Turns the optional sharing dropdowns into Miro's policy object.
-// Dropdowns left on "Keep Miro Default" are skipped, so only real choices are sent.
+// Only settings the user added are present, so only real choices are sent.
 // Returns undefined when nothing was set, so the copy request has no policy at all.
-function buildPolicy(sharing: IDataObject): IDataObject | undefined {
-	const sharingKeys = ['access', 'teamAccess', 'organizationAccess', 'inviteToAccountAndBoardLinkAccess'];
+export function buildPolicy(sharing: IDataObject): IDataObject | undefined {
+	const sharingKeys = [
+		'access',
+		'teamAccess',
+		'organizationAccess',
+		'inviteToAccountAndBoardLinkAccess',
+	];
 	const permissionKeys = ['sharingAccess', 'copyAccess', 'collaborationToolsStartAccess'];
 
 	const pick = (keys: string[]): IDataObject | undefined => {
 		const picked: IDataObject = {};
-		for (const key of keys) if (sharing[key] !== undefined && sharing[key] !== '') picked[key] = sharing[key];
+		for (const key of keys)
+			if (sharing[key] !== undefined && sharing[key] !== '') picked[key] = sharing[key];
 		return Object.keys(picked).length > 0 ? picked : undefined;
 	};
 
@@ -155,6 +172,10 @@ function buildPolicy(sharing: IDataObject): IDataObject | undefined {
 	if (permissionsPolicy) policy.permissionsPolicy = permissionsPolicy;
 	return policy;
 }
+
+// The fields below belong to the one operation this node has. n8n also adds its own "Custom API Call"
+// operation, and tying the fields to this one keeps them hidden when that is picked.
+const createFromTemplateOnly = { show: { resource: ['board'], operation: ['createFromTemplate'] } };
 
 export class MiroTemplateBoard implements INodeType {
 	description: INodeTypeDescription = {
@@ -185,8 +206,33 @@ export class MiroTemplateBoard implements INodeType {
 		],
 		properties: [
 			{
+				displayName: 'Resource',
+				name: 'resource',
+				type: 'options',
+				noDataExpression: true,
+				options: [{ name: 'Board', value: 'board' }],
+				default: 'board',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['board'] } },
+				options: [
+					{
+						name: 'Create From Template',
+						value: 'createFromTemplate',
+						action: 'Create a board from a template',
+						description: 'Copy a template board and fill its frames with workflow data',
+					},
+				],
+				default: 'createFromTemplate',
+			},
+			{
 				displayName: 'Authentication',
 				name: 'authentication',
+				displayOptions: createFromTemplateOnly,
 				type: 'options',
 				options: [
 					{ name: 'Access Token', value: 'accessToken' },
@@ -197,33 +243,38 @@ export class MiroTemplateBoard implements INodeType {
 			{
 				displayName: 'Source Board',
 				name: 'sourceBoard',
+				displayOptions: createFromTemplateOnly,
 				type: 'string',
 				required: true,
 				default: '',
 				placeholder: 'https://miro.com/app/board/uXjVAbC123=/',
-				description: 'Link to (or ID of) the Miro board to use as the template. It is never changed.',
+				description:
+					'Link to (or ID of) the Miro board to use as the template. It is never changed.',
 			},
 			{
 				displayName: 'Destination Team ID',
 				name: 'teamId',
+				displayOptions: createFromTemplateOnly,
 				type: 'string',
+				required: true,
 				default: '',
 				placeholder: '3458764512345678901',
-				description:
-					'ID of the Miro team where new boards are created. Leave empty to use the source board\'s team.',
+				description: 'ID of the Miro team where new boards are created',
 			},
 			{
 				displayName: 'New Board Name',
 				name: 'boardName',
+				displayOptions: createFromTemplateOnly,
 				type: 'string',
+				required: true,
 				default: '',
 				placeholder: 'Call with {{ $json.customer }}',
-				description:
-					'Name for each new board (max 60 characters). Leave empty to use "Copy of" plus the source board name.',
+				description: 'Name for each new board (max 60 characters)',
 			},
 			{
 				displayName: 'Frame Content',
 				name: 'frameContent',
+				displayOptions: createFromTemplateOnly,
 				type: 'resourceMapper',
 				noDataExpression: true,
 				default: {
@@ -249,165 +300,159 @@ export class MiroTemplateBoard implements INodeType {
 				},
 			},
 			{
-				displayName: 'Text Size',
-				name: 'textSize',
-				type: 'options',
-				default: 'auto',
-				description: 'How the font size is chosen for the text placed in each frame',
+				displayName: 'Text Options',
+				name: 'textOptions',
+				displayOptions: createFromTemplateOnly,
+				type: 'collection',
+				placeholder: 'Add Text Option',
+				default: {},
+				description:
+					'How the text placed in each frame looks. Without a Font Size, the size is fitted to each frame.',
 				options: [
 					{
-						name: 'Fit to Frame',
-						value: 'auto',
-						description: 'Pick the largest readable size that fits the text inside each frame, based on the frame size and text length',
+						displayName: 'Font',
+						name: 'fontFamily',
+						type: 'options',
+						default: 'open_sans',
+						description: 'Font used for the text placed in each frame',
+						options: [
+							{ name: 'Arial', value: 'arial' },
+							{ name: 'Georgia', value: 'georgia' },
+							{ name: 'IBM Plex Sans', value: 'plex_sans' },
+							{ name: 'Noto Sans', value: 'noto_sans' },
+							{ name: 'Open Sans', value: 'open_sans' },
+							{ name: 'PT Sans', value: 'pt_sans' },
+							{ name: 'Roboto', value: 'roboto' },
+							{ name: 'Times New Roman', value: 'times_new_roman' },
+						],
 					},
-					{ name: 'Fixed Size', value: 'fixed', description: 'Use the same font size in every frame' },
+					{
+						displayName: 'Font Size',
+						name: 'fontSize',
+						type: 'number',
+						typeOptions: { minValue: 10, maxValue: 288 },
+						default: 28,
+						description:
+							'Use this font size in every frame. When not set, the largest readable size that fits is picked for each frame, based on its size and the text length.',
+					},
+					{
+						displayName: 'Text Alignment',
+						name: 'textAlign',
+						type: 'options',
+						default: 'left',
+						description: 'How the text is aligned inside its text box',
+						options: [
+							{ name: 'Center', value: 'center' },
+							{ name: 'Left', value: 'left' },
+							{ name: 'Right', value: 'right' },
+						],
+					},
 				],
 			},
 			{
-				displayName: 'Font Size',
-				name: 'fontSize',
-				type: 'number',
-				typeOptions: { minValue: 10, maxValue: 288 },
-				default: 28,
-				description: 'Font size used in every frame',
-				displayOptions: { show: { textSize: ['fixed'] } },
-			},
-			{
-				displayName: 'Font',
-				name: 'fontFamily',
-				type: 'options',
-				default: 'open_sans',
-				description: 'Font used for the text placed in each frame',
-				options: [
-					{ name: 'Arial', value: 'arial' },
-					{ name: 'Georgia', value: 'georgia' },
-					{ name: 'IBM Plex Sans', value: 'plex_sans' },
-					{ name: 'Noto Sans', value: 'noto_sans' },
-					{ name: 'Open Sans', value: 'open_sans' },
-					{ name: 'PT Sans', value: 'pt_sans' },
-					{ name: 'Roboto', value: 'roboto' },
-					{ name: 'Times New Roman', value: 'times_new_roman' },
-				],
-			},
-			{
-				displayName: 'Text Alignment',
-				name: 'textAlign',
-				type: 'options',
-				default: 'left',
-				description: 'How the text is aligned inside its text box',
-				options: [
-					{ name: 'Center', value: 'center' },
-					{ name: 'Left', value: 'left' },
-					{ name: 'Right', value: 'right' },
-				],
-			},
-			{
-				displayName: 'Customize Sharing',
-				name: 'customizeSharing',
-				type: 'boolean',
-				default: false,
+				displayName: 'Sharing Options',
+				name: 'sharingOptions',
+				displayOptions: createFromTemplateOnly,
+				type: 'collection',
+				placeholder: 'Add Sharing Option',
+				default: {},
 				description:
-					"Whether to set access rules on each new board. When off, new boards follow Miro's defaults and your team or organization settings.",
-			},
-			{
-				displayName: 'Anyone With the Link',
-				name: 'access',
-				type: 'options',
-				default: '',
-				description: 'What people outside the team can do if they have the board link',
-				displayOptions: { show: { customizeSharing: [true] } },
+					"Access rules to set on each new board. Settings you don't add follow Miro's defaults and your team or organization settings.",
 				options: [
-					{ name: 'Can Comment', value: 'comment' },
-					{ name: 'Can Edit', value: 'edit' },
-					{ name: 'Can View', value: 'view' },
-					{ name: 'Keep Miro Default', value: '' },
-					{ name: 'No Access', value: 'private' },
-				],
-			},
-			{
-				displayName: 'Team Members',
-				name: 'teamAccess',
-				type: 'options',
-				default: '',
-				description: 'What members of the destination team can do',
-				displayOptions: { show: { customizeSharing: [true] } },
-				options: [
-					{ name: 'Can Comment', value: 'comment' },
-					{ name: 'Can Edit', value: 'edit' },
-					{ name: 'Can View', value: 'view' },
-					{ name: 'Keep Miro Default', value: '' },
-					{ name: 'No Access', value: 'private' },
-				],
-			},
-			{
-				displayName: 'Organization Members',
-				name: 'organizationAccess',
-				type: 'options',
-				default: '',
-				description: 'What members of your Miro organization can do',
-				displayOptions: { show: { customizeSharing: [true] } },
-				options: [
-					{ name: 'Can Comment', value: 'comment' },
-					{ name: 'Can Edit', value: 'edit' },
-					{ name: 'Can View', value: 'view' },
-					{ name: 'Keep Miro Default', value: '' },
-					{ name: 'No Access', value: 'private' },
-				],
-			},
-			{
-				displayName: 'Invite Link Role',
-				name: 'inviteToAccountAndBoardLinkAccess',
-				type: 'options',
-				default: '',
-				description: 'Role given to people who join through the invite-to-team-and-board link',
-				displayOptions: { show: { customizeSharing: [true] } },
-				options: [
-					{ name: 'Co-Owner', value: 'coowner' },
-					{ name: 'Commenter', value: 'commenter' },
-					{ name: 'Editor', value: 'editor' },
-					{ name: 'Keep Miro Default', value: '' },
-					{ name: 'Link Disabled', value: 'no_access' },
-					{ name: 'Viewer', value: 'viewer' },
-				],
-			},
-			{
-				displayName: 'Who Can Change Sharing',
-				name: 'sharingAccess',
-				type: 'options',
-				default: '',
-				displayOptions: { show: { customizeSharing: [true] } },
-				options: [
-					{ name: 'Keep Miro Default', value: '' },
-					{ name: 'Owner and Co-Owners Only', value: 'owner_and_coowners' },
-					{ name: 'Team Members With Editing Rights', value: 'team_members_with_editing_rights' },
-				],
-			},
-			{
-				displayName: 'Who Can Copy and Export',
-				name: 'copyAccess',
-				type: 'options',
-				default: '',
-				description: 'Who can copy the board or its objects, download images, and save it as a template or PDF',
-				displayOptions: { show: { customizeSharing: [true] } },
-				options: [
-					{ name: 'Anyone', value: 'anyone' },
-					{ name: 'Board Owner Only', value: 'board_owner' },
-					{ name: 'Keep Miro Default', value: '' },
-					{ name: 'Team Editors', value: 'team_editors' },
-					{ name: 'Team Members', value: 'team_members' },
-				],
-			},
-			{
-				displayName: 'Who Can Start Collaboration Tools',
-				name: 'collaborationToolsStartAccess',
-				type: 'options',
-				default: '',
-				description: 'Who can start the timer, voting, video chat, screen sharing, and attention management',
-				displayOptions: { show: { customizeSharing: [true] } },
-				options: [
-					{ name: 'All Editors', value: 'all_editors' },
-					{ name: 'Keep Miro Default', value: '' },
-					{ name: 'Owner and Co-Owners Only', value: 'board_owners_and_coowners' },
+					{
+						displayName: 'Anyone With the Link',
+						name: 'access',
+						type: 'options',
+						default: 'private',
+						description: 'What people outside the team can do if they have the board link',
+						options: [
+							{ name: 'Can Comment', value: 'comment' },
+							{ name: 'Can Edit', value: 'edit' },
+							{ name: 'Can View', value: 'view' },
+							{ name: 'No Access', value: 'private' },
+						],
+					},
+					{
+						displayName: 'Invite Link Role',
+						name: 'inviteToAccountAndBoardLinkAccess',
+						type: 'options',
+						default: 'no_access',
+						description:
+							'Role given to people who join through the invite-to-team-and-board link. Miro always uses Link Disabled for Enterprise plans.',
+						options: [
+							{ name: 'Commenter', value: 'commenter' },
+							{ name: 'Editor', value: 'editor' },
+							{ name: 'Link Disabled', value: 'no_access' },
+							{ name: 'Viewer', value: 'viewer' },
+						],
+					},
+					{
+						displayName: 'Organization Members',
+						name: 'organizationAccess',
+						type: 'options',
+						default: 'private',
+						description: 'What members of your Miro organization can do',
+						options: [
+							{ name: 'Can Comment', value: 'comment' },
+							{ name: 'Can Edit', value: 'edit' },
+							{ name: 'Can View', value: 'view' },
+							{ name: 'No Access', value: 'private' },
+						],
+					},
+					{
+						displayName: 'Team Members',
+						name: 'teamAccess',
+						type: 'options',
+						default: 'private',
+						description: 'What members of the destination team can do',
+						options: [
+							{ name: 'Can Comment', value: 'comment' },
+							{ name: 'Can Edit', value: 'edit' },
+							{ name: 'Can View', value: 'view' },
+							{ name: 'No Access', value: 'private' },
+						],
+					},
+					{
+						displayName: 'Who Can Change Sharing',
+						name: 'sharingAccess',
+						type: 'options',
+						default: 'team_members_with_editing_rights',
+						description:
+							'Who can change access and invite people. Miro may require contacting Miro Support before this can be changed.',
+						options: [
+							{ name: 'Owner and Co-Owners Only', value: 'owner_and_coowners' },
+							{
+								name: 'Team Members With Editing Rights',
+								value: 'team_members_with_editing_rights',
+							},
+						],
+					},
+					{
+						displayName: 'Who Can Copy and Export',
+						name: 'copyAccess',
+						type: 'options',
+						default: 'anyone',
+						description:
+							'Who can copy the board or its objects, download images, and save it as a template or PDF',
+						options: [
+							{ name: 'Anyone', value: 'anyone' },
+							{ name: 'Board Owner Only', value: 'board_owner' },
+							{ name: 'Team Editors', value: 'team_editors' },
+							{ name: 'Team Members', value: 'team_members' },
+						],
+					},
+					{
+						displayName: 'Who Can Start Collaboration Tools',
+						name: 'collaborationToolsStartAccess',
+						type: 'options',
+						default: 'all_editors',
+						description:
+							'Who can start the timer, voting, video chat, screen sharing, and attention management. Miro may require contacting Miro Support before this can be changed.',
+						options: [
+							{ name: 'All Editors', value: 'all_editors' },
+							{ name: 'Owner and Co-Owners Only', value: 'board_owners_and_coowners' },
+						],
+					},
 				],
 			},
 		],
@@ -420,7 +465,10 @@ export class MiroTemplateBoard implements INodeType {
 			async getFrameFields(this: ILoadOptionsFunctions): Promise<ResourceMapperFields> {
 				const boardId = extractBoardId(this.getCurrentNodeParameter('sourceBoard') as string);
 				if (!boardId) {
-					return { fields: [], emptyFieldsNotice: 'Paste a Source Board link above to load its frames.' };
+					return {
+						fields: [],
+						emptyFieldsNotice: 'Paste a Source Board link above to load its frames.',
+					};
 				}
 
 				// Problems are returned as a message shown in place of the fields, not thrown.
@@ -466,7 +514,9 @@ export class MiroTemplateBoard implements INodeType {
 		for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
 			try {
 				// ---------- 1. Read this item's settings ----------
-				const sourceBoardId = extractBoardId(this.getNodeParameter('sourceBoard', itemIndex) as string);
+				const sourceBoardId = extractBoardId(
+					this.getNodeParameter('sourceBoard', itemIndex) as string,
+				);
 				if (!sourceBoardId) {
 					throw new NodeOperationError(this.getNode(), 'Source Board is empty', { itemIndex });
 				}
@@ -482,7 +532,9 @@ export class MiroTemplateBoard implements INodeType {
 				// Every frame field must have content for this item. Expressions can resolve to empty
 				// (e.g. a blank cell), so this is checked per item, before anything is created.
 				const emptyFrames = Object.entries(mapping.value ?? {})
-					.filter(([, value]) => value === null || value === undefined || String(value).trim() === '')
+					.filter(
+						([, value]) => value === null || value === undefined || String(value).trim() === '',
+					)
 					.map(([title]) => `"${title}"`);
 				if (emptyFrames.length > 0 || Object.keys(mappedContent).length === 0) {
 					throw new NodeOperationError(
@@ -499,11 +551,7 @@ export class MiroTemplateBoard implements INodeType {
 				}
 
 				// ---------- 2. Preflight: check the source board BEFORE creating anything ----------
-				const sourceBoard = await miroRequest.call(
-					this,
-					'GET',
-					`/boards/${encodeURIComponent(sourceBoardId)}`,
-				);
+				await miroRequest.call(this, 'GET', `/boards/${encodeURIComponent(sourceBoardId)}`);
 				const sourceFrames = await getAllFrames.call(this, sourceBoardId);
 				const problems = findTitleProblems(sourceFrames);
 				const sourceTitles = new Set(sourceFrames.map((frame) => frame.title));
@@ -516,47 +564,51 @@ export class MiroTemplateBoard implements INodeType {
 					throw new NodeOperationError(
 						this.getNode(),
 						`Source board isn't ready, so nothing was copied: ${problems.join(' ')}`,
-						{ itemIndex, description: 'Fix the frame titles on the source board, then reload the Frame Content fields.' },
+						{
+							itemIndex,
+							description:
+								'Fix the frame titles on the source board, then reload the Frame Content fields.',
+						},
 					);
 				}
 
-				const sourceTeam = (sourceBoard.team as IDataObject) ?? {};
-				const teamId =
-					((this.getNodeParameter('teamId', itemIndex, '') as string) || '').trim() ||
-					((sourceTeam.id as string) ?? '');
+				const teamId = (this.getNodeParameter('teamId', itemIndex) as string).trim();
 				if (!teamId) {
-					throw new NodeOperationError(this.getNode(), 'No destination team could be determined', {
+					throw new NodeOperationError(this.getNode(), 'Destination Team ID is empty', {
 						itemIndex,
-						description: 'Enter a Destination Team ID.',
+						description: 'Enter the ID of the Miro team where the new board should be created.',
 					});
 				}
 
-				const requestedName = ((this.getNodeParameter('boardName', itemIndex, '') as string) || '').trim();
-				const boardName = (requestedName || `Copy of ${sourceBoard.name as string}`).slice(0, 60);
-
-				const sharingKeys = [
-					'access',
-					'teamAccess',
-					'organizationAccess',
-					'inviteToAccountAndBoardLinkAccess',
-					'sharingAccess',
-					'copyAccess',
-					'collaborationToolsStartAccess',
-				];
-				const sharingChoices: IDataObject = {};
-				if (this.getNodeParameter('customizeSharing', itemIndex, false) as boolean) {
-					for (const key of sharingKeys) {
-						sharingChoices[key] = this.getNodeParameter(key, itemIndex, '') as string;
-					}
+				const requestedName = (this.getNodeParameter('boardName', itemIndex) as string).trim();
+				if (!requestedName) {
+					throw new NodeOperationError(this.getNode(), 'New Board Name is empty', {
+						itemIndex,
+						description:
+							'Enter a name for the new board. If it uses an expression, check that the input item has a value for it.',
+					});
 				}
+				const boardName = requestedName.slice(0, 60);
+
+				// Sharing Options only holds the settings the user added; anything missing follows Miro's defaults.
+				const sharingChoices = this.getNodeParameter(
+					'sharingOptions',
+					itemIndex,
+					{},
+				) as IDataObject;
+
 				const policy = buildPolicy(sharingChoices);
 
-				// Text appearance. The font size is worked out per frame further down.
-				const sizeMode = this.getNodeParameter('textSize', itemIndex, 'auto') as string;
-				const fixedFontSize = this.getNodeParameter('fontSize', itemIndex, 28) as number;
+				// Text appearance. Without a Font Size option, the size is worked out per frame further down.
+				const textOptions = this.getNodeParameter('textOptions', itemIndex, {}) as {
+					fontFamily?: string;
+					fontSize?: number;
+					textAlign?: string;
+				};
+				const fixedFontSize = textOptions.fontSize;
 				const textStyle: IDataObject = {
-					fontFamily: this.getNodeParameter('fontFamily', itemIndex, 'open_sans') as string,
-					textAlign: this.getNodeParameter('textAlign', itemIndex, 'left') as string,
+					fontFamily: textOptions.fontFamily ?? 'open_sans',
+					textAlign: textOptions.textAlign ?? 'left',
 				};
 
 				// ---------- 3. Copy the board ----------
@@ -580,9 +632,10 @@ export class MiroTemplateBoard implements INodeType {
 						policy
 							? {
 									itemIndex,
-									message: 'Miro refused to create the board with these sharing settings, so nothing was created',
+									message:
+										'Miro refused to create the board with these sharing settings, so nothing was created',
 									description:
-										'Your Miro plan or organization settings may not allow one of the chosen options. Change the sharing settings or turn off Customize Sharing, then try again.',
+										'Your Miro plan or organization settings may not allow one of the chosen options. Change or remove the Sharing Options, then try again.',
 								}
 							: { itemIndex },
 					);
@@ -625,7 +678,7 @@ export class MiroTemplateBoard implements INodeType {
 								style: {
 									...textStyle,
 									// Miro expects the font size as a string.
-									fontSize: String(sizeMode === 'auto' ? fitFontSize(content, frame) : fixedFontSize),
+									fontSize: String(fixedFontSize ?? fitFontSize(content, frame)),
 								},
 								parent: { id: frame.id },
 								position: { x: frame.width / 2, y: frame.height / 2 },

@@ -66,9 +66,11 @@
     },
     {
       "parameters": {
+        "resource": "board",
+        "operation": "createFromTemplate",
         "authentication": "accessToken",
         "sourceBoard": "PASTE_TEMPLATE_BOARD_LINK_HERE",
-        "teamId": "",
+        "teamId": "PASTE_TEAM_ID_HERE",
         "boardName": "=Call with {{ $json.Customer }}",
         "frameContent": {
           "mappingMode": "defineBelow",
@@ -120,10 +122,10 @@
           "attemptToConvertTypes": false,
           "convertFieldsToString": false
         },
-        "customizeSharing": false,
-        "textSize": "auto",
-        "fontFamily": "open_sans",
-        "textAlign": "left"
+        "textOptions": {
+          "fontFamily": "open_sans",
+          "textAlign": "left"
+        }
       },
       "id": "a1f0c2d4-0002-4a10-9a01-000000000002",
       "name": "Template Board for Miro",

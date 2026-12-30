@@ -1,6 +1,6 @@
 {
     "name": "n8n-nodes-template-boards-for-miro",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Unofficial n8n community node that copies a Miro template board and fills its frames with workflow data. Not affiliated with or endorsed by Miro.",
     "license": "MIT",
     "homepage": "https://github.com/Mo-Mo96/n8n-nodes-template-boards-for-miro",
@@ -16,15 +16,20 @@
         "type": "git",
         "url": "https://github.com/Mo-Mo96/n8n-nodes-template-boards-for-miro.git"
     },
-   "scripts": {
-		"build": "n8n-node build",
-		"build:watch": "tsc --watch",
-		"dev": "n8n-node dev",
-		"lint": "n8n-node lint",
-		"lint:fix": "n8n-node lint --fix",
-		"release": "n8n-node release",
-		"prepublishOnly": "n8n-node prerelease"
-	},
+    "scripts": {
+        "build": "n8n-node build",
+        "build:watch": "tsc --watch",
+        "dev": "n8n-node dev",
+        "n8n": "npm run build && N8N_USER_FOLDER=$HOME/.n8n-node-cli npx --yes n8n@latest start",
+        "lint": "n8n-node lint",
+        "lint:fix": "n8n-node lint --fix",
+        "release": "n8n-node release",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "test:install": "node test/install/run.mjs",
+        "test:live": "vitest run --config vitest.live.config.mjs",
+        "prepublishOnly": "n8n-node prerelease"
+    },
     "files": [
         "dist",
         "!dist/tsconfig.tsbuildinfo"
@@ -44,15 +49,14 @@
         ]
     },
     "devDependencies": {
-        "@n8n/node-cli": "*",
+        "@n8n/node-cli": "1.8.1",
         "eslint": "9.32.0",
         "prettier": "3.6.2",
         "release-it": "^21.1.0",
-        "typescript": "5.9.2"
+        "typescript": "5.9.2",
+        "vitest": "5.1.2"
     },
     "peerDependencies": {
         "n8n-workflow": "*"
     }
-
- 
 }

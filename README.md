@@ -69,19 +69,27 @@ Changed the template in Miro? When n8n notices the frame list is out of date, it
 
 ## Settings
 
+The node has one resource, **Board**, with one operation, **Create From Template**.
+
 | Setting | What it does |
 |---|---|
 | **Authentication** | Access Token or OAuth2. |
 | **Source Board** | Link to (or ID of) the template board. It is never changed. |
-| **Destination Team ID** | The Miro team where new boards are created. Leave empty to use the template's team. |
-| **New Board Name** | Name for each new board (max 60 characters). Supports expressions, e.g. `Call with {{ $json.customer }}`. Leave empty for "Copy of" plus the template name. |
+| **Destination Team ID** | Required. The numeric ID of the Miro team where new boards are created. Open the team in Miro: the ID is the number after `/team/` in the address bar, e.g. `https://miro.com/app/dashboard/org/1234567890/team/3458764685449601227/`. |
+| **New Board Name** | Required. Name for each new board (max 60 characters). Supports expressions, e.g. `Call with {{ $json.customer }}`. |
 | **Frame Content** | One field per frame. Every frame must get content. |
-| **Text Size** | *Fit to Frame* (default) chooses the largest size that fits the text in each frame, so larger frames get larger text. *Fixed Size* uses one size everywhere. |
-| **Font Size** | Shown with *Fixed Size*. |
-| **Font** / **Text Alignment** | Font and alignment of the text placed in each frame. |
-| **Customize Sharing** | Optional. Set link access, team and organization access, and who can share, copy, or start collaboration tools. Anything left on "Keep Miro Default" follows your Miro settings. |
+
+Optional settings are added with the **Add Text Option** and **Add Sharing Option** buttons:
+
+| Option | What it does |
+|---|---|
+| **Font Size** (Text Options) | Use one font size in every frame. Without it, the largest size that fits the text is picked for each frame, so larger frames get larger text. |
+| **Font** / **Text Alignment** (Text Options) | Font and alignment of the text placed in each frame. Defaults: Open Sans, left. |
+| **Sharing Options** | Set link access, team and organization access, and who can share, copy, or start collaboration tools. Settings you don't add follow your Miro defaults. |
 
 Some sharing options may be restricted by your Miro plan or organization. If Miro refuses a setting, the node stops and nothing is created.
+
+Two settings, **Who Can Change Sharing** and **Who Can Start Collaboration Tools**, can only be changed with help from Miro Support, so Miro may refuse them. **Invite Link Role** is always *Link Disabled* on Enterprise plans, whatever you choose.
 
 ## Output
 
