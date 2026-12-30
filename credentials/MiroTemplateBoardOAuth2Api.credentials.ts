@@ -2,8 +2,8 @@ import type { ICredentialType, INodeProperties } from 'n8n-workflow';
 
 // Lets each user connect their own Miro app via OAuth 2.0 (authorization code flow).
 // n8n runs the login and refreshes expiring tokens automatically; this file only describes Miro's endpoints.
-export class MiroOAuth2Api implements ICredentialType {
-	name = 'miroOAuth2Api';
+export class MiroTemplateBoardOAuth2Api implements ICredentialType {
+	name = 'miroTemplateBoardOAuth2Api';
 
 	extends = ['oAuth2Api'];
 

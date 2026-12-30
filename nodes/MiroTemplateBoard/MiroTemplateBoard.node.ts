@@ -46,7 +46,7 @@ async function miroRequest(
 ): Promise<IDataObject> {
 		// Use whichever credential type the user picked in the node's Authentication setting.
 		const credentialType =
-		this.getNode().parameters.authentication === 'oAuth2' ? 'miroOAuth2Api' : 'miroApi';
+		this.getNode().parameters.authentication === 'oAuth2' ? 'miroTemplateBoardOAuth2Api' : 'miroApi';
 	return (await this.helpers.httpRequestWithAuthentication.call(this, credentialType, {
 		method,
 		url: `${MIRO_API}${path}`,
@@ -178,7 +178,7 @@ export class MiroTemplateBoard implements INodeType {
 				displayOptions: { show: { authentication: ['accessToken'] } },
 			},
 			{
-				name: 'miroOAuth2Api',
+				name: 'miroTemplateBoardOAuth2Api',
 				required: true,
 				displayOptions: { show: { authentication: ['oAuth2'] } },
 			},
