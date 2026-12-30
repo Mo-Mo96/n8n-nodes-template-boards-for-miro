@@ -1,6 +1,6 @@
 {
     "name": "n8n-nodes-template-boards-for-miro",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "description": "Unofficial n8n community node that copies a Miro template board and fills its frames with workflow data. Not affiliated with or endorsed by Miro.",
     "license": "MIT",
     "homepage": "https://github.com/Mo-Mo96/n8n-nodes-template-boards-for-miro",
@@ -10,7 +10,7 @@
     ],
     "author": {
         "name": "Moataz Mahmoud",
-        "email": "131712708+Mo-Mo96@users.noreply.github.com"
+        "email": "motazetn@gmail.com"
     },
     "repository": {
         "type": "git",
