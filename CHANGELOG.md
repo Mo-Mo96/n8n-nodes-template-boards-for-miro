@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 - 2026-12-31
+
+### Changed
+- Set a contact email in the package author field, so n8n can send the one-time verification message when the package is submitted. No code changes.
+
 ## 0.2.0 - 2026-12-31
 
 ### Changed
