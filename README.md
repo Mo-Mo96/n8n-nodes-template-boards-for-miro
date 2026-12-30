@@ -25,6 +25,8 @@ n8n-nodes-template-boards-for-miro
 
 See n8n's guide to [installing community nodes](https://docs.n8n.io/integrations/community-nodes/installation/) for details.
 
+> **Not a verified node (yet).** This node has not been verified by n8n, so it can't be installed on n8n Cloud. On self-hosted n8n it installs as usual. If your instance blocks unverified packages, set `N8N_UNVERIFIED_PACKAGES_ENABLED=true`.
+
 ## Connecting to Miro
 
 The node supports two ways to sign in. Both need a Miro app with these scopes:
@@ -109,15 +111,24 @@ Each new board returns:
 2. Template Board for Miro copies your call template and fills each frame.
 3. Slack posts the new board's link to your team channel.
 
+Ready-made workflows you can import into n8n (**⋯ → Import from file**) are in the [`examples`](examples) folder:
+
+- [`customer-call-recap.workflow.json`](examples/customer-call-recap.workflow.json)
+- [`customer-call-recap-bullets.workflow.json`](examples/customer-call-recap-bullets.workflow.json): same flow, with each answer turned into bullet points.
+
 ## Compatibility
 
-Tested with n8n 2.41.4, 2.41.6 and 2.50.8.
+Tested with n8n 2.41.4, 2.41.6, 2.50.8 and 2.50.21.
 
 ## Resources
 
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
 - [Miro REST API](https://developers.miro.com/reference)
 - [Miro OAuth 2.0 guide](https://developers.miro.com/docs/getting-started-with-oauth)
+
+## Support
+
+This is a personal, open-source project provided as-is, with no warranty or guaranteed support. Questions and bug reports are welcome as [GitHub issues](https://github.com/Mo-Mo96/n8n-nodes-template-boards-for-miro/issues). For problems with Miro itself, contact Miro; they don't support this node.
 
 ## License
 
